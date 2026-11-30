@@ -310,6 +310,7 @@ public class EppoiApiController : ControllerBase
                 existingPreference.Country = country;
                 if (!string.IsNullOrWhiteSpace(profileVectorDto.FirstName)) existingPreference.FirstName = profileVectorDto.FirstName;
                 if (!string.IsNullOrWhiteSpace(profileVectorDto.LastName)) existingPreference.LastName = profileVectorDto.LastName;
+                existingPreference.HomeUniversity = NormalizeHome(profileVectorDto.HomeUniversity);
                 existingPreference.StartTime = profileVectorDto.StartTime;
                 existingPreference.EndTime = profileVectorDto.EndTime;
                 existingPreference.SelectedCategories = JsonSerializer.Serialize(profileVectorDto.SelectedCategories);
@@ -327,6 +328,7 @@ public class EppoiApiController : ControllerBase
                     Country = country,
                     FirstName = profileVectorDto.FirstName,
                     LastName = profileVectorDto.LastName,
+                    HomeUniversity = NormalizeHome(profileVectorDto.HomeUniversity),
                     StartTime = profileVectorDto.StartTime,
                     EndTime = profileVectorDto.EndTime,
                     SelectedCategories = JsonSerializer.Serialize(profileVectorDto.SelectedCategories),
@@ -409,6 +411,7 @@ public class EppoiApiController : ControllerBase
                 country = profileVector.Country ?? (SwaggerEppoiApiService.IsItalianDestination(profileVector.Municipality, null) ? "IT" : "CH"),
                 firstName = firstName,
                 lastName = lastName,
+                homeUniversity = profileVector.HomeUniversity ?? "OTHER",
                 startTime = profileVector.StartTime,
                 endTime = profileVector.EndTime,
                 selectedCategories = categories,
@@ -448,6 +451,10 @@ public class EppoiApiController : ControllerBase
             return StatusCode(500, new { message = "Error deleting preferences" });
         }
     }
+
+    // Only two values for now: FHNW students get double-degree specific advice
+    private static string NormalizeHome(string? value) =>
+        string.Equals(value?.Trim(), "FHNW", StringComparison.OrdinalIgnoreCase) ? "FHNW" : "OTHER";
 
     [HttpPost("search")]
     public async Task<IActionResult> SearchExperiences([FromBody] SwaggerEppoiRequest request)

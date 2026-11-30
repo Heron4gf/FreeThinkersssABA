@@ -207,6 +207,8 @@ namespace CulturalGuideBACKEND.Tests.Controllers
             await _dbContext.SaveChangesAsync();
 
             var userId = user.Id;
+            _authController.ControllerContext.HttpContext.User = new System.Security.Claims.ClaimsPrincipal(
+                new System.Security.Claims.ClaimsIdentity(new[] { new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, userId.ToString()) }, "test"));
 
             // Act
             var result = _authController.DeleteUser(userId);

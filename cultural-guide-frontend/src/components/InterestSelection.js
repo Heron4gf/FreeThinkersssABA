@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "./ui_components/Loading";
 import { ChevronLeft, MapPin, Search, ArrowRight } from "lucide-react";
 import { toast } from 'sonner';
+import { API_ORIGIN } from "../services/apiUtils";
 
 export function InterestSelection({ user, onBack, onComplete }) {
     const { t, i18n } = useTranslation();
@@ -92,7 +93,7 @@ export function InterestSelection({ user, onBack, onComplete }) {
 
                 try {
                     const queryParam = searchTerm.trim() ? `?search=${encodeURIComponent(searchTerm.trim())}` : "";
-                    const response = await fetch(`http://localhost:5203/api/eppoiapi/municipalities${queryParam}`, {
+                    const response = await fetch(`${API_ORIGIN}/api/eppoiapi/municipalities${queryParam}`, {
                         method: "GET",
                         headers: { "Content-Type": "application/json" },
                         credentials: "include",
@@ -161,7 +162,7 @@ export function InterestSelection({ user, onBack, onComplete }) {
                         .trim() || selectedCity;
 
                     const res = await fetch(
-                        `http://localhost:5203/api/eppoiapi/categories?municipality=${encodeURIComponent(
+                        `${API_ORIGIN}/api/eppoiapi/categories?municipality=${encodeURIComponent(
                             cleanCity
                         )}&language=${i18n.language}`
                     );
@@ -176,7 +177,7 @@ export function InterestSelection({ user, onBack, onComplete }) {
                         id: cat.category.toLowerCase(),
                         title: cat.label,
                         image: cat.imagePath
-                            ? (cat.imagePath.startsWith('http') ? cat.imagePath : `http://localhost:5203/api/eppoiapi/proxy-image?imageUrl=${encodeURIComponent(cat.imagePath)}`)
+                            ? (cat.imagePath.startsWith('http') ? cat.imagePath : `${API_ORIGIN}/api/eppoiapi/proxy-image?imageUrl=${encodeURIComponent(cat.imagePath)}`)
                             : defaultImage,
                         selected: false
                     })));
@@ -233,7 +234,7 @@ export function InterestSelection({ user, onBack, onComplete }) {
         try {
             setLoadingProfileVector(true);
 
-            const response = await fetch("http://localhost:5203/api/eppoiapi/save-profile-vector", {
+            const response = await fetch(`${API_ORIGIN}/api/eppoiapi/save-profile-vector`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"

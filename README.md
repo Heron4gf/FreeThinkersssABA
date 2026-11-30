@@ -44,7 +44,28 @@ CulturalGuide/
 
 ---
 
-## 🚀 Avvio dell'Applicazione
+## 🐳 Avvio con Docker (consigliato)
+
+```bash
+cp .env.example .env   # poi compila JWT_KEY, GEMINI_API_KEY, REFEREES_CH / REFEREES_IT
+docker compose up -d --build
+```
+
+L'app è su http://localhost:8080. Il frontend (nginx) inoltra `/api` al backend; il database SQLite è nel volume `backend-data`.
+
+```mermaid
+flowchart LR
+    Browser -->|:8080| Frontend[frontend: nginx + React]
+    Frontend -->|/api| Backend[backend: .NET API :8080]
+    Backend --> DB[(SQLite su volume backend-data)]
+    Backend --> Gemini[Google Gemini API]
+```
+
+**Dokploy:** crea un'app di tipo *Docker Compose* su questo repository, incolla i valori di `.env` nella scheda Environment e collega il dominio al servizio `frontend`, porta 80.
+
+**Annunci dell'università:** gli indirizzi email in `REFEREES_CH` / `REFEREES_IT` possono pubblicare annunci nella pagina dell'università dopo essersi registrati con quella email.
+
+## 🚀 Avvio dell'Applicazione (sviluppo)
 
 ### 1. Avvio del Backend (.NET 9)
 

@@ -8,7 +8,7 @@ test("ogni guida ha le stesse sezioni in it, en, de", () => {
     }
 });
 
-test("città non coperta o lingua sconosciuta", () => {
+test("città non coperta; lingua senza guida (fr) ricade sull'inglese", () => {
     expect(getTransportGuide("Urbino", "it")).toBeNull();
-    expect(getTransportGuide(" camerino ", "fr").facts).toEqual(getTransportGuide("Camerino", "it").facts);
+    expect(getTransportGuide(" camerino ", "fr").facts).toEqual(getTransportGuide("Camerino", "en").facts);
 });

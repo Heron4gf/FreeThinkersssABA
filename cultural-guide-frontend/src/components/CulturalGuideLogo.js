@@ -2,8 +2,8 @@ import React from "react";
 
 /**
  * CulturalGuideLogo - Split Swiss & Italian Emblem
- * Left half: Swiss Red with White Cross (ESN Olten)
- * Right half: Italian Tricolor Green-White-Red (ESN Camerino)
+ * Left half: Swiss Red with White Cross (Olten)
+ * Right half: Italian Tricolor Green-White-Red (Camerino)
  */
 export function CulturalGuideLogo({ size = "md", showText = true, showSubtitle = true, onClick }) {
     const emblemSizes = {
@@ -26,7 +26,7 @@ export function CulturalGuideLogo({ size = "md", showText = true, showSubtitle =
             {/* Left 50% - Switzerland (Red + White Cross) */}
             <div
                 className="absolute top-0 left-0 w-1/2 h-full bg-[#D52B1E] flex items-center justify-center overflow-hidden"
-                title="Svizzera - ESN Olten"
+                title="Svizzera - Olten"
             >
                 {/* Swiss Cross */}
                 <div className="relative w-full h-full flex items-center justify-end pr-[2px]">
@@ -54,7 +54,7 @@ export function CulturalGuideLogo({ size = "md", showText = true, showSubtitle =
             {/* Right 50% - Italy (Green / White / Red Tricolor) */}
             <div
                 className="absolute top-0 right-0 w-1/2 h-full flex overflow-hidden"
-                title="Italia - ESN Camerino"
+                title="Italia - Camerino"
             >
                 {/* Italian Green */}
                 <div className="w-1/3 h-full bg-[#008C45]" />

@@ -51,20 +51,6 @@ public class AuthController : ControllerBase
         _emailService = emailService;
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetUsers()
-    {
-        return Ok(await _db.Users.ToListAsync());
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> CreateUser(User user)
-    {
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetUsers), new { id = user.Id }, user);
-    }
-
     [AllowAnonymous]
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginRequest request)
@@ -116,7 +102,7 @@ public class AuthController : ControllerBase
             Expires = DateTime.UtcNow.AddMinutes(int.Parse(_config["Jwt:ExpireMinutes"]!))
         });
 
-        return Ok(new { token = jwt, user.Email, user.Name });
+        return Ok(new { token = jwt, user.Email, user.Name, refereeCountry = CulturalGuideBACKEND.Services.RefereeDirectory.CountryFor(_config, user.Email) });
     }
 
     [AllowAnonymous]
@@ -257,6 +243,11 @@ public class AuthController : ControllerBase
     [HttpDelete("{id}")]
     public IActionResult DeleteUser(int id)
     {
+        // Users can only delete their own account
+        var callerId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (callerId != id.ToString())
+            return Forbid();
+
         var user = _db.Users.Find(id);
         if (user == null)
             return NotFound();

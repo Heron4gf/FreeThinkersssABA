@@ -12,6 +12,7 @@ namespace CulturalGuideBACKEND.Models
         public string? Country { get; set; } = "CH"; // "CH" or "IT"
         public string? FirstName { get; set; }
         public string? LastName { get; set; }
+        public string? HomeUniversity { get; set; } = "OTHER"; // "FHNW" or "OTHER"
         public DateTime StartTime { get; set; }
         public DateTime EndTime { get; set; }
         

@@ -3,6 +3,7 @@ import { Mail, Lock, User, UserPlus, ArrowRight, ShieldCheck } from "lucide-reac
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "./ui_components/Loading";
 import { CulturalGuideLogo } from "./CulturalGuideLogo";
+import { API_ORIGIN } from "../services/apiUtils";
 
 export function RegisterForm({ onRegister, onSwitchToLogin }) {
     const [name, setName] = useState("");
@@ -71,7 +72,7 @@ export function RegisterForm({ onRegister, onSwitchToLogin }) {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://localhost:5203/api/auth/register", {
+            const response = await fetch(`${API_ORIGIN}/api/auth/register`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "include",
@@ -113,7 +114,7 @@ export function RegisterForm({ onRegister, onSwitchToLogin }) {
 
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-red-50 via-white to-emerald-50 dark:from-red-950/40 dark:via-gray-800 dark:to-emerald-950/40 border border-gray-200 dark:border-gray-700/80 rounded-full text-[11px] font-bold text-gray-700 dark:text-gray-300 shadow-xs mb-3">
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>ESN Olten 🇨🇭 & ESN Camerino 🇮🇹</span>
+                            <span>Olten 🇨🇭 & Camerino 🇮🇹</span>
                         </div>
 
                         <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">

@@ -3,17 +3,20 @@ import {
     User,
     MapPin,
     Calendar,
-    Clock,
     Sparkles,
     Check,
     Search,
     ArrowLeft,
     ArrowRight,
-    Compass
+    Compass,
+    GraduationCap
 } from "lucide-react";
 import { toast } from "sonner";
 import { CulturalGuideLogo } from "./CulturalGuideLogo";
 import { useTranslation } from "react-i18next";
+import { HOME_UNIVERSITIES } from "../data/homeUniversity";
+import { SEMESTER_PRESETS, getSemesterRange, stayLength, toDateInput } from "../data/semesters";
+import { API_ORIGIN } from "../services/apiUtils";
 
 // Curated Category Definitions
 const CATEGORY_ITEMS = [
@@ -63,7 +66,7 @@ export function ProfilePreferences({
     onBack,
     initialData = null
 }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const isIt = activeCountry === "IT";
 
     // Country Theme Tokens: Bordeaux Red for CH vs Emerald Green for IT
@@ -86,9 +89,11 @@ export function ProfilePreferences({
     const themePresetActive = isIt ? "bg-emerald-700 text-white border-emerald-700" : "bg-red-800 text-white border-red-800";
     const themeSummaryBadge = isIt ? "bg-emerald-700 text-white" : "bg-red-800 text-white";
 
-    // 1. Profile State
-    const [firstName, setFirstName] = useState(initialData?.firstName || "");
-    const [lastName, setLastName] = useState(initialData?.lastName || "");
+    // 1. Profile: the name comes from registration ("Nome e Cognome"), not asked again
+    const [registeredFirst, ...registeredRest] = (user?.name || "").trim().split(/\s+/);
+    const [firstName, setFirstName] = useState(initialData?.firstName || registeredFirst || "");
+    const [lastName, setLastName] = useState(initialData?.lastName || registeredRest.join(" "));
+    const [homeUniversity, setHomeUniversity] = useState(initialData?.homeUniversity || "FHNW");
 
     // 2. City State
     const defaultCity = isIt ? "Camerino" : "Olten";
@@ -96,28 +101,18 @@ export function ProfilePreferences({
     const [citySearch, setCitySearch] = useState("");
     const [cityOptions, setCityOptions] = useState([]);
 
-    // 3. Date & Time Mechanics
-    const today = new Date();
-    const todayStr = today.toISOString().split("T")[0];
-
-    const in3Days = new Date(today);
-    in3Days.setDate(in3Days.getDate() + 3);
-    const in3DaysStr = in3Days.toISOString().split("T")[0];
+    // 3. Exchange period (semester-based, no hours: students stay months, not days)
+    const fallbackStart = new Date();
+    const fallbackEnd = new Date(fallbackStart);
+    fallbackEnd.setMonth(fallbackEnd.getMonth() + 5);
 
     const [startDate, setStartDate] = useState(
-        initialData?.startTime ? initialData.startTime.split("T")[0] : todayStr
-    );
-    const [startHour, setStartHour] = useState(
-        initialData?.startTime ? new Date(initialData.startTime).getHours() : 9
+        initialData?.startTime ? toDateInput(new Date(initialData.startTime)) : toDateInput(fallbackStart)
     );
     const [endDate, setEndDate] = useState(
-        initialData?.endTime ? initialData.endTime.split("T")[0] : in3DaysStr
+        initialData?.endTime ? toDateInput(new Date(initialData.endTime)) : toDateInput(fallbackEnd)
     );
-    const [endHour, setEndHour] = useState(
-        initialData?.endTime ? new Date(initialData.endTime).getHours() : 19
-    );
-
-    const [activePreset, setActivePreset] = useState("3days");
+    const [activePreset, setActivePreset] = useState(initialData?.semester || "custom");
 
     // 4. Categories State
     const [selectedCategories, setSelectedCategories] = useState(
@@ -126,49 +121,15 @@ export function ProfilePreferences({
 
     const [saving, setSaving] = useState(false);
 
-    // Calculate duration in days
-    const durationDays = Math.max(
-        1,
-        Math.ceil((new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24))
-    );
+    const stay = stayLength(startDate, endDate);
 
-    // Apply quick date preset
+    // Apply a semester preset; if the calendar for it is unknown, keep the current dates
     const applyPreset = (presetKey) => {
         setActivePreset(presetKey);
-        const base = new Date();
-        const baseStr = base.toISOString().split("T")[0];
-
-        if (presetKey === "today") {
-            setStartDate(baseStr);
-            setEndDate(baseStr);
-            setStartHour(9);
-            setEndHour(20);
-        } else if (presetKey === "weekend") {
-            const nextFri = new Date(base);
-            const dayOfWeek = nextFri.getDay();
-            const daysUntilFri = (5 - dayOfWeek + 7) % 7 || 7;
-            nextFri.setDate(nextFri.getDate() + daysUntilFri);
-            const nextSun = new Date(nextFri);
-            nextSun.setDate(nextSun.getDate() + 2);
-
-            setStartDate(nextFri.toISOString().split("T")[0]);
-            setEndDate(nextSun.toISOString().split("T")[0]);
-            setStartHour(15);
-            setEndHour(21);
-        } else if (presetKey === "3days") {
-            const end3 = new Date(base);
-            end3.setDate(end3.getDate() + 3);
-            setStartDate(baseStr);
-            setEndDate(end3.toISOString().split("T")[0]);
-            setStartHour(9);
-            setEndHour(19);
-        } else if (presetKey === "week") {
-            const end7 = new Date(base);
-            end7.setDate(end7.getDate() + 7);
-            setStartDate(baseStr);
-            setEndDate(end7.toISOString().split("T")[0]);
-            setStartHour(8);
-            setEndHour(20);
+        const range = getSemesterRange(presetKey, activeCountry, new Date());
+        if (range) {
+            setStartDate(toDateInput(range.start));
+            setEndDate(toDateInput(range.end));
         }
     };
 
@@ -178,22 +139,17 @@ export function ProfilePreferences({
             if (!user) return;
             try {
                 const userId = user.id || user.email;
-                const res = await fetch(`http://localhost:5203/api/eppoiapi/profile-vector/${encodeURIComponent(userId)}`);
+                const res = await fetch(`${API_ORIGIN}/api/eppoiapi/profile-vector/${encodeURIComponent(userId)}`);
                 if (res.ok) {
                     const data = await res.json();
                     if (data) {
                         if (data.firstName) setFirstName(data.firstName);
                         if (data.lastName) setLastName(data.lastName);
+                        if (data.homeUniversity) setHomeUniversity(data.homeUniversity);
                         if (data.municipality && data.country === activeCountry) setSelectedCity(data.municipality);
                         if (data.selectedCategories?.length) setSelectedCategories(data.selectedCategories);
-                        if (data.startTime) {
-                            setStartDate(data.startTime.split("T")[0]);
-                            setStartHour(new Date(data.startTime).getHours());
-                        }
-                        if (data.endTime) {
-                            setEndDate(data.endTime.split("T")[0]);
-                            setEndHour(new Date(data.endTime).getHours());
-                        }
+                        if (data.startTime) setStartDate(toDateInput(new Date(data.startTime)));
+                        if (data.endTime) setEndDate(toDateInput(new Date(data.endTime)));
                     }
                 }
             } catch (err) {
@@ -210,7 +166,7 @@ export function ProfilePreferences({
         const fetchCities = async () => {
             try {
                 const query = citySearch.trim() ? `&search=${encodeURIComponent(citySearch.trim())}` : "";
-                const res = await fetch(`http://localhost:5203/api/EppoiApi/municipalities?country=${activeCountry}${query}`);
+                const res = await fetch(`${API_ORIGIN}/api/EppoiApi/municipalities?country=${activeCountry}${query}`);
                 if (res.ok) {
                     const data = await res.json();
                     setCityOptions(data);
@@ -243,18 +199,14 @@ export function ProfilePreferences({
     const handleSave = async (e) => {
         e.preventDefault();
 
-        if (!firstName.trim()) {
-            toast.error(t('profile_err_name'));
-            return;
-        }
-
         if (selectedCategories.length === 0) {
             toast.error(t('profile_err_category'));
             return;
         }
 
-        const startDateTime = new Date(`${startDate}T${String(startHour).padStart(2, "0")}:00:00`);
-        const endDateTime = new Date(`${endDate}T${String(endHour).padStart(2, "0")}:00:00`);
+        // Whole days: the stay starts at midnight and ends late on the last day
+        const startDateTime = new Date(`${startDate}T00:00:00`);
+        const endDateTime = new Date(`${endDate}T23:00:00`);
 
         if (endDateTime <= startDateTime) {
             toast.error(t('profile_err_dates'));
@@ -267,15 +219,17 @@ export function ProfilePreferences({
             userId: (user?.id || user?.email || "guest").toString(),
             firstName: firstName.trim(),
             lastName: lastName.trim(),
+            homeUniversity,
             country: activeCountry,
             municipality: selectedCity,
             startTime: startDateTime.toISOString(),
             endTime: endDateTime.toISOString(),
+            semester: activePreset,
             selectedCategories: selectedCategories,
         };
 
         try {
-            const response = await fetch("http://localhost:5203/api/EppoiApi/save-profile-vector", {
+            const response = await fetch(`${API_ORIGIN}/api/EppoiApi/save-profile-vector`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -284,7 +238,7 @@ export function ProfilePreferences({
             });
 
             if (response.ok) {
-                toast.success(`Profilo e preferenze salvate con successo per ${selectedCity}!`);
+                toast.success(t('profile_saved', { city: selectedCity }));
                 localStorage.setItem("cultural_guide_country", activeCountry);
                 localStorage.setItem("cultural_guide_city", selectedCity);
                 localStorage.setItem("cultural_guide_preferences", JSON.stringify(profileVectorData));
@@ -336,7 +290,7 @@ export function ProfilePreferences({
 
                 <div className={`inline-flex items-center gap-3 px-4 py-2 bg-white dark:bg-gray-800 rounded-full shadow-xs border ${themeBadgeClass}`}>
                     <span className="text-xs font-bold">
-                        {isIt ? "🇮🇹" : "🇨🇭"} {isIt ? t('country_italy') : t('country_switzerland')} ({isIt ? "ESN Camerino" : "ESN Olten"})
+                        {isIt ? "🇮🇹" : "🇨🇭"} {isIt ? t('country_italy') : t('country_switzerland')} ({isIt ? "UNICAM · Camerino" : "FHNW · Olten"})
                     </span>
                     {onSwitchCountry && (
                         <button
@@ -377,44 +331,45 @@ export function ProfilePreferences({
 
                 <div className="p-6 sm:p-10 space-y-10">
 
-                    {/* SECTION 1: PROFILO UTENTE (NOME E COGNOME) */}
+                    {/* SECTION 1: UNIVERSITÀ DI PROVENIENZA (il nome arriva dalla registrazione) */}
                     <div>
                         <div className="flex items-center gap-2.5 mb-4">
                             <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm ${themeNumberBg}`}>
                                 1
                             </div>
                             <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                <User className={`w-5 h-5 ${themeIconClass}`} />
-                                <span>{t('profile_personal_title')}</span>
+                                <GraduationCap className={`w-5 h-5 ${themeIconClass}`} />
+                                <span>{t('profile_home_title')}</span>
                             </h3>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50/70 dark:bg-gray-800/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-800">
+                        <div className="bg-gray-50/70 dark:bg-gray-800/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-4">
+                            <p className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <User className={`w-4 h-4 ${themeIconClass}`} />
+                                {t('profile_signed_in_as', { name: [firstName, lastName].filter(Boolean).join(" ") || user?.email })}
+                            </p>
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
-                                    {t('profile_firstname', 'Nome')} <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    required
-                                    value={firstName}
-                                    onChange={(e) => setFirstName(e.target.value)}
-                                    placeholder="Anna"
-                                    className={`w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none transition-all shadow-xs`}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1.5">
-                                    {t('profile_lastname', 'Cognome')}
-                                </label>
-                                <input
-                                    type="text"
-                                    value={lastName}
-                                    onChange={(e) => setLastName(e.target.value)}
-                                    placeholder="Rossi"
-                                    className={`w-full px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none transition-all shadow-xs`}
-                                />
+                                <p className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+                                    {t('profile_home_question')}
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    {HOME_UNIVERSITIES.map((code) => (
+                                        <button
+                                            type="button"
+                                            key={code}
+                                            onClick={() => setHomeUniversity(code)}
+                                            aria-pressed={homeUniversity === code}
+                                            className={`py-2.5 px-3 rounded-xl text-sm font-bold transition-all border text-left ${
+                                                homeUniversity === code
+                                                    ? themePresetActive
+                                                    : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
+                                            }`}
+                                        >
+                                            {t(`profile_home_${code.toLowerCase()}`)}
+                                        </button>
+                                    ))}
+                                </div>
+                                <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">{t('profile_home_hint')}</p>
                             </div>
                         </div>
                     </div>
@@ -474,7 +429,7 @@ export function ProfilePreferences({
                                                 </span>
                                                 {isPartner && (
                                                     <span className="text-[10px] font-black text-amber-500">
-                                                        ★ ESN Partner
+                                                        ★ {t("profile_host_university", "Università")}
                                                     </span>
                                                 )}
                                             </button>
@@ -493,7 +448,7 @@ export function ProfilePreferences({
                         </div>
                     </div>
 
-                    {/* SECTION 3: INSERIMENTO GIORNI & DATE */}
+                    {/* SECTION 3: PERIODO DI SCAMBIO (SEMESTRE) */}
                     <div>
                         <div className="flex items-center gap-2.5 mb-4">
                             <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm ${themeNumberBg}`}>
@@ -507,116 +462,67 @@ export function ProfilePreferences({
 
                         <div className="bg-gray-50/70 dark:bg-gray-800/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-800 space-y-5">
 
-                            {/* Quick Preset Chips */}
+                            {/* Semester presets */}
                             <div>
                                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
                                     {t('profile_quick_duration')}
                                 </label>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                    {[
-                                        { key: "today", label: `⚡ ${t('profile_preset_today', 'Oggi')}` },
-                                        { key: "weekend", label: `🎉 ${t('profile_preset_weekend', 'Questo weekend')}` },
-                                        { key: "3days", label: `✨ ${t('profile_preset_3days', '3 giorni')}` },
-                                        { key: "week", label: `🏖️ ${t('profile_preset_1week', '1 settimana')}` }
-                                    ].map((preset) => (
+                                    {[...SEMESTER_PRESETS, "custom"].map((key) => (
                                         <button
                                             type="button"
-                                            key={preset.key}
-                                            onClick={() => applyPreset(preset.key)}
+                                            key={key}
+                                            onClick={() => (key === "custom" ? setActivePreset("custom") : applyPreset(key))}
                                             className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border ${
-                                                activePreset === preset.key
+                                                activePreset === key
                                                     ? themePresetActive
                                                     : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
                                             }`}
                                         >
-                                            {preset.label}
+                                            {t(`profile_semester_${key}`)}
                                         </button>
                                     ))}
                                 </div>
+                                <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+                                    {t('profile_semester_hint')}
+                                </p>
                             </div>
 
-                            {/* Date Inputs Side-by-Side */}
+                            {/* Arrival and departure dates */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                                {/* Start Date & Hour */}
-                                <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs">
-                                    <div className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-                                        <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                        <span>{t('profile_start_date', 'Data Inizio')} & {t('profile_start_hour', 'Ora')}</span>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2">
+                                {[
+                                    { label: t('profile_start_date', 'Data Inizio'), value: startDate, set: setStartDate, min: undefined },
+                                    { label: t('profile_end_date', 'Data Fine'), value: endDate, set: setEndDate, min: startDate },
+                                ].map((field) => (
+                                    <label key={field.label} className="block bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs">
+                                        <span className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+                                            <Calendar className={`w-4 h-4 ${themeIconClass}`} />
+                                            {field.label}
+                                        </span>
                                         <input
                                             type="date"
-                                            value={startDate}
+                                            value={field.value}
+                                            min={field.min}
                                             onChange={(e) => {
-                                                setStartDate(e.target.value);
+                                                field.set(e.target.value);
                                                 setActivePreset("custom");
                                             }}
-                                            className={`w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none`}
+                                            className={`w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none`}
                                         />
-                                        <select
-                                            value={startHour}
-                                            onChange={(e) => {
-                                                setStartHour(Number(e.target.value));
-                                                setActivePreset("custom");
-                                            }}
-                                            className={`w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none`}
-                                        >
-                                            {Array.from({ length: 24 }, (_, i) => (
-                                                <option key={i} value={i}>
-                                                    {String(i).padStart(2, "0")}:00
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-
-                                {/* End Date & Hour */}
-                                <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs">
-                                    <div className="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-                                        <Clock className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                                        <span>{t('profile_end_date', 'Data Fine')} & {t('profile_end_hour', 'Ora')}</span>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                            type="date"
-                                            value={endDate}
-                                            min={startDate}
-                                            onChange={(e) => {
-                                                setEndDate(e.target.value);
-                                                setActivePreset("custom");
-                                            }}
-                                            className={`w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none`}
-                                        />
-                                        <select
-                                            value={endHour}
-                                            onChange={(e) => {
-                                                setEndHour(Number(e.target.value));
-                                                setActivePreset("custom");
-                                            }}
-                                            className={`w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-medium text-gray-900 dark:text-white ${themeFocus} focus:outline-none`}
-                                        >
-                                            {Array.from({ length: 24 }, (_, i) => (
-                                                <option key={i} value={i}>
-                                                    {String(i).padStart(2, "0")}:00
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-
+                                    </label>
+                                ))}
                             </div>
 
-                            {/* Live Travel Summary Badge */}
+                            {/* Stay summary */}
                             <div className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-medium ${themeBadgeClass}`}>
                                 <div className="flex items-center gap-2">
                                     <Calendar className={`w-4 h-4 ${themeIconClass}`} />
                                     <span>
-                                        <strong>{startDate}</strong> {String(startHour).padStart(2, "0")}:00 → <strong>{endDate}</strong> {String(endHour).padStart(2, "0")}:00
+                                        <strong>{new Date(startDate).toLocaleDateString(i18n.language, { day: "numeric", month: "long", year: "numeric" })}</strong> → <strong>{new Date(endDate).toLocaleDateString(i18n.language, { day: "numeric", month: "long", year: "numeric" })}</strong>
                                     </span>
                                 </div>
                                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs ${themeSummaryBadge}`}>
-                                    {t('profile_days', { count: durationDays })}
+                                    {t(`profile_${stay.unit}`, { count: stay.count })}
                                 </span>
                             </div>
 

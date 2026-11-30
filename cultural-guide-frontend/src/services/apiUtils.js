@@ -1,6 +1,21 @@
 import { getAuthenticFallbackImage } from "./imageResolver";
 
-export const API_BASE_URL = "http://localhost:5203/api/eppoiapi";
+// Backend origin. Empty = same origin: in development the CRA proxy (package.json "proxy")
+// forwards /api to the backend, in Docker nginx does.
+export const API_ORIGIN = (process.env.REACT_APP_API_URL || "").replace(/\/$/, "");
+export const API_BASE_URL = `${API_ORIGIN}/api/eppoiapi`;
+
+// The content API speaks it / de / en; other UI languages (fr) get English content
+export const contentLanguage = (lang) => {
+    const code = (lang || "en").slice(0, 2).toLowerCase();
+    return ["it", "de", "en"].includes(code) ? code : "en";
+};
+
+// Authorization header for endpoints that need the logged-in user
+export const authHeaders = () => {
+    const token = localStorage.getItem("jwt");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 export const cleanMunicipalityName = (municipality) => {
     if (!municipality) return "Olten";
@@ -11,7 +26,7 @@ export const cleanMunicipalityName = (municipality) => {
         .trim() || municipality;
 };
 
-export const fetchCategoryCards = async (endpoint, municipality, language = "it", defaultType = "Punto di Interesse") => {
+export const fetchCategoryCards = async (endpoint, municipality, language = "en", defaultType = "Punto di Interesse") => {
     if (!municipality) {
         return [];
     }
@@ -21,7 +36,7 @@ export const fetchCategoryCards = async (endpoint, municipality, language = "it"
 
     try {
         const countryParam = country ? `&country=${encodeURIComponent(country)}` : "";
-        const url = `${API_BASE_URL}/${endpoint}?municipality=${encodeURIComponent(cleanCity)}&language=${encodeURIComponent(language)}${countryParam}`;
+        const url = `${API_BASE_URL}/${endpoint}?municipality=${encodeURIComponent(cleanCity)}&language=${encodeURIComponent(contentLanguage(language))}${countryParam}`;
         const response = await fetch(url, {
             method: "GET",
             headers: {
@@ -41,7 +56,7 @@ export const fetchCategoryCards = async (endpoint, municipality, language = "it"
         return items.map((item, idx) => {
             let img = item.imagePath || item.image || item.primaryImage;
             if (img && img.startsWith('/')) {
-                img = `http://localhost:5203${img}`;
+                img = `${API_ORIGIN}${img}`;
             }
 
             const title = item.entityName || item.title || item.name || "Attrazione Culturale";

@@ -1,9 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, ArrowLeft, MapPin, User as UserIcon, Bot, Sparkles } from 'lucide-react';
+import { Send, ArrowLeft, MapPin, User as UserIcon, Bot, Sparkles, X, Maximize2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from "react-i18next";
+import { API_ORIGIN } from "../services/apiUtils";
+import { Markdown } from "./Markdown";
 
-export function Chatbot({ user, onBack }) {
+export function Chatbot({ user, onBack, compact = false, onExpand }) {
     const { t, i18n } = useTranslation();
     const storedCountry = localStorage.getItem("cultural_guide_country") || "CH";
     const storedCity = localStorage.getItem("cultural_guide_city") || (storedCountry === "IT" ? "Camerino" : "Olten");
@@ -23,11 +25,7 @@ export function Chatbot({ user, onBack }) {
     const [messages, setMessages] = useState([
         {
             id: '1',
-            text: i18n.language === 'de'
-                ? `Hallo ${user?.name || ''}! Ich bin Ihr persönlicher Kulturführer für ${isIt ? 'Italien & ESN Camerino' : 'die Schweiz & ESN Olten'}. Wie kann ich Ihnen bei Ihrem Aufenthalt in ${storedCity} behilflich sein?`
-                : i18n.language === 'en'
-                    ? `Hello ${user?.name || ''}! I am your Cultural Guide assistant for ${isIt ? 'Italy & ESN Camerino' : 'Switzerland & ESN Olten'}. How can I help you explore ${storedCity} today?`
-                    : `Ciao ${user?.name || ''}! Sono il tuo assistente per la Cultural Guide (${isIt ? 'ESN Camerino 🇮🇹' : 'ESN Olten 🇨🇭'}). Come posso aiutarti a scoprire ${storedCity} oggi? Chiedimi cosa visitare, dove mangiare o consigli per studenti!`,
+            text: t('chat_greeting', { name: (user?.name || '').split(' ')[0], city: storedCity }),
             sender: 'bot',
             timestamp: new Date(),
         },
@@ -44,7 +42,7 @@ export function Chatbot({ user, onBack }) {
 
     // Auto-scroll to bottom
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, [messages, isTyping]);
 
     // Check preferences
@@ -56,7 +54,7 @@ export function Chatbot({ user, onBack }) {
             try {
                 const userId = user.id || user.email;
                 const response = await fetch(
-                    `http://localhost:5203/api/eppoiapi/profile-vector/${encodeURIComponent(userId)}`,
+                    `${API_ORIGIN}/api/eppoiapi/profile-vector/${encodeURIComponent(userId)}`,
                     {
                         method: "GET",
                         headers: { "Content-Type": "application/json" },
@@ -132,7 +130,7 @@ export function Chatbot({ user, onBack }) {
             const userId = user.id || user.email || 'visitor';
             const currentLang = i18n.language || 'it';
 
-            const response = await fetch('http://localhost:5203/api/chatbot/chat', {
+            const response = await fetch(`${API_ORIGIN}/api/chatbot/chat`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -181,6 +179,127 @@ export function Chatbot({ user, onBack }) {
         }
     };
 
+    const messageList = (
+        <div className={`flex-1 bg-gray-50/70 dark:bg-gray-950/70 overflow-y-auto ${compact ? "p-4" : "p-6"} space-y-4`}>
+            {messages.map((message) => (
+                <div
+                    key={message.id}
+                    className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                    <div className={`flex gap-3 max-w-[85%] ${message.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                        {/* Avatar */}
+                        <div
+                            className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm ${
+                                message.sender === 'user'
+                                    ? themeUserBubble
+                                    : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200'
+                            }`}
+                        >
+                            {message.sender === 'user' ? (
+                                <UserIcon className="w-4 h-4" />
+                            ) : (
+                                <Bot className={`w-4 h-4 ${themeHighlight}`} />
+                            )}
+                        </div>
+
+                        {/* Message Bubble */}
+                        <div>
+                            <div
+                                className={`rounded-2xl px-5 py-3.5 text-sm leading-relaxed shadow-sm ${
+                                    message.sender === 'user'
+                                        ? `${themeUserBubble} rounded-tr-none font-medium`
+                                        : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-tl-none border border-gray-100 dark:border-gray-700/80'
+                                }`}
+                            >
+                                {message.sender === 'bot' ? <Markdown text={message.text} /> : <p>{message.text}</p>}
+                            </div>
+                            <p className={`text-[10px] text-gray-400 mt-1 ${message.sender === 'user' ? 'text-right' : 'text-left'}`}>
+                                {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            ))}
+
+            {/* Typing Indicator */}
+            {isTyping && (
+                <div className="flex justify-start">
+                    <div className="flex gap-3 max-w-[85%]">
+                        <div className="w-9 h-9 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center flex-shrink-0 shadow-sm">
+                            <Bot className={`w-4 h-4 ${themeHighlight}`} />
+                        </div>
+                        <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 dark:border-gray-700 px-5 py-4">
+                            <div className="flex gap-1.5 items-center">
+                                <div className={`w-2 h-2 rounded-full animate-bounce ${isIt ? 'bg-emerald-600' : 'bg-red-700'}`} style={{ animationDelay: '0ms' }} />
+                                <div className={`w-2 h-2 rounded-full animate-bounce ${isIt ? 'bg-emerald-600' : 'bg-red-700'}`} style={{ animationDelay: '150ms' }} />
+                                <div className={`w-2 h-2 rounded-full animate-bounce ${isIt ? 'bg-emerald-600' : 'bg-red-700'}`} style={{ animationDelay: '300ms' }} />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <div ref={messagesEndRef} />
+        </div>
+    );
+
+    const inputBar = (
+        <div className={`bg-white dark:bg-gray-900 ${compact ? "p-3" : "rounded-b-3xl shadow-xl p-4"} border-t border-gray-100 dark:border-gray-800`}>
+            <div className="flex gap-3 items-end">
+                <div className="flex-1 relative">
+                    <input
+                        ref={inputRef}
+                        type="text"
+                        value={inputText}
+                        onChange={(e) => setInputText(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        placeholder={t('chatbot.typePlaceholder', 'Scrivi una domanda sulla tua destinazione...')}
+                        disabled={isTyping}
+                        className={`w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-2xl text-sm font-medium ${themeFocusBorder} focus:outline-none transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed`}
+                    />
+                </div>
+
+                <button
+                    type="button"
+                    onClick={sendMessage}
+                    disabled={isTyping || !inputText.trim()}
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${themeBgBtn}`}
+                >
+                    <Send className="w-5 h-5" />
+                </button>
+            </div>
+        </div>
+    );
+
+    // Compact mode = the floating panel opened from the assistant button
+    if (compact) {
+        return (
+            <div className="h-full flex flex-col bg-white dark:bg-gray-900">
+                <div className={`flex items-center justify-between gap-3 px-4 py-3 ${themeUserBubble}`}>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Bot className="w-5 h-5 flex-shrink-0" />
+                        <div className="min-w-0">
+                            <p className="text-sm font-bold leading-tight">{t('dashboard_card3_title', 'Assistente Chatbot')}</p>
+                            <p className="text-[11px] opacity-80 truncate">{selectedCity} {isIt ? "🇮🇹" : "🇨🇭"}</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                        {onExpand && (
+                            <button type="button" onClick={onExpand} title={t('chat_expand')} aria-label={t('chat_expand')} className="p-1.5 rounded-lg hover:bg-white/20">
+                                <Maximize2 className="w-4 h-4" />
+                            </button>
+                        )}
+                        <button type="button" onClick={onBack} title={t('chat_close')} aria-label={t('chat_close')} className="p-1.5 rounded-lg hover:bg-white/20">
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+                {messageList}
+                {inputBar}
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-5 p-4 md:p-8 flex items-center justify-center">
             <div className="w-full max-w-4xl h-[calc(100vh-8rem)] flex flex-col">
@@ -200,7 +319,7 @@ export function Chatbot({ user, onBack }) {
                             <div className="flex items-center gap-2 mb-1">
                                 <h1 className="text-2xl font-black text-gray-900 dark:text-white">{t('dashboard_card3_title', 'Assistente Chatbot')}</h1>
                                 <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border shadow-2xs ${themeBadgeClass}`}>
-                                    {isIt ? "ESN Camerino 🇮🇹" : "ESN Olten 🇨🇭"}
+                                    {isIt ? "Camerino 🇮🇹" : "Olten 🇨🇭"}
                                 </span>
                             </div>
                             <p className="text-gray-500 dark:text-gray-400 text-xs">
@@ -225,95 +344,9 @@ export function Chatbot({ user, onBack }) {
                     </div>
                 </div>
 
-                {/* Messages Container */}
-                <div className="flex-1 bg-gray-50/70 dark:bg-gray-950/70 overflow-y-auto p-6 space-y-4">
-                    {messages.map((message) => (
-                        <div
-                            key={message.id}
-                            className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                        >
-                            <div className={`flex gap-3 max-w-[85%] ${message.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                                {/* Avatar */}
-                                <div
-                                    className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm ${
-                                        message.sender === 'user'
-                                            ? themeUserBubble
-                                            : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200'
-                                    }`}
-                                >
-                                    {message.sender === 'user' ? (
-                                        <UserIcon className="w-4 h-4" />
-                                    ) : (
-                                        <Bot className={`w-4 h-4 ${themeHighlight}`} />
-                                    )}
-                                </div>
+                {messageList}
 
-                                {/* Message Bubble */}
-                                <div>
-                                    <div
-                                        className={`rounded-2xl px-5 py-3.5 text-sm leading-relaxed shadow-sm ${
-                                            message.sender === 'user'
-                                                ? `${themeUserBubble} rounded-tr-none font-medium`
-                                                : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-tl-none border border-gray-100 dark:border-gray-700/80 whitespace-pre-wrap'
-                                        }`}
-                                    >
-                                        <p>{message.text}</p>
-                                    </div>
-                                    <p className={`text-[10px] text-gray-400 mt-1 ${message.sender === 'user' ? 'text-right' : 'text-left'}`}>
-                                        {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-
-                    {/* Typing Indicator */}
-                    {isTyping && (
-                        <div className="flex justify-start">
-                            <div className="flex gap-3 max-w-[85%]">
-                                <div className="w-9 h-9 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 flex items-center justify-center flex-shrink-0 shadow-sm">
-                                    <Bot className={`w-4 h-4 ${themeHighlight}`} />
-                                </div>
-                                <div className="bg-white dark:bg-gray-800 rounded-2xl rounded-tl-none shadow-sm border border-gray-100 dark:border-gray-700 px-5 py-4">
-                                    <div className="flex gap-1.5 items-center">
-                                        <div className={`w-2 h-2 rounded-full animate-bounce ${isIt ? 'bg-emerald-600' : 'bg-red-700'}`} style={{ animationDelay: '0ms' }} />
-                                        <div className={`w-2 h-2 rounded-full animate-bounce ${isIt ? 'bg-emerald-600' : 'bg-red-700'}`} style={{ animationDelay: '150ms' }} />
-                                        <div className={`w-2 h-2 rounded-full animate-bounce ${isIt ? 'bg-emerald-600' : 'bg-red-700'}`} style={{ animationDelay: '300ms' }} />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    <div ref={messagesEndRef} />
-                </div>
-
-                {/* Input Container */}
-                <div className="bg-white dark:bg-gray-900 rounded-b-3xl shadow-xl p-4 border-t border-gray-100 dark:border-gray-800">
-                    <div className="flex gap-3 items-end">
-                        <div className="flex-1 relative">
-                            <input
-                                ref={inputRef}
-                                type="text"
-                                value={inputText}
-                                onChange={(e) => setInputText(e.target.value)}
-                                onKeyPress={handleKeyPress}
-                                placeholder={t('chatbot.typePlaceholder', 'Scrivi una domanda sulla tua destinazione...')}
-                                disabled={isTyping}
-                                className={`w-full px-4 py-3 border-2 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-2xl text-sm font-medium ${themeFocusBorder} focus:outline-none transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed`}
-                            />
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={sendMessage}
-                            disabled={isTyping || !inputText.trim()}
-                            className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-md transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${themeBgBtn}`}
-                        >
-                            <Send className="w-5 h-5" />
-                        </button>
-                    </div>
-                </div>
+                {inputBar}
 
             </div>
         </div>

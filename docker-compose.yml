@@ -1,0 +1,47 @@
+# Cultural Guide: React frontend (nginx) + .NET API + SQLite on a volume.
+# Local:   copy .env.example to .env, fill it in, then `docker compose up -d --build`
+# Dokploy: create a "Docker Compose" app on this repo, paste the .env values in
+#          Environment, and attach your domain to the `frontend` service, port 80.
+
+services:
+  backend:
+    build:
+      context: ./CulturalGuideBACKEND
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Data Source=/app/data/app.db"
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env (at least 32 random characters)}
+      Jwt__ExpireMinutes: ${JWT_EXPIRE_MINUTES:-10080}
+      Groq__ApiKey: ${GROQ_API_KEY:-}
+      Groq__Model: ${GROQ_MODEL:-qwen/qwen3.8-27b}
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Gemini__Model: ${GEMINI_MODEL:-gemini-2.5-flash}
+      Referees__CH: ${REFEREES_CH:-}
+      Referees__IT: ${REFEREES_IT:-}
+      App__FrontendUrl: ${PUBLIC_URL:-http://localhost:8080}
+      Frontend__BaseUrl: ${PUBLIC_URL:-http://localhost:8080}
+      Email__SmtpHost: ${SMTP_HOST:-}
+      Email__SmtpPort: ${SMTP_PORT:-587}
+      Email__Username: ${SMTP_USERNAME:-}
+      Email__Password: ${SMTP_PASSWORD:-}
+      Email__From: ${SMTP_FROM:-}
+      Seed__TestUser: ${SEED_TEST_USER:-false}
+    volumes:
+      - backend-data:/app/data
+    expose:
+      - "8080"
+
+  frontend:
+    build:
+      context: ./cultural-guide-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    # Local testing: http://localhost:8080. On Dokploy you can delete `ports`
+    # and route the domain to this service on port 80 instead.
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  backend-data:

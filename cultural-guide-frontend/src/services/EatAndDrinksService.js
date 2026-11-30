@@ -1,5 +1,5 @@
 // services/EatAndDrinksService.js
-import { fetchCategoryCards, API_BASE_URL } from "./apiUtils";
+import { fetchCategoryCards, API_BASE_URL, contentLanguage } from "./apiUtils";
 
 export const fetchEatAndDrinks = async (municipality, language = "it") => {
     return fetchCategoryCards("eat-and-drinks", municipality, language, "Enogastronomia Tipica");
@@ -8,7 +8,7 @@ export const fetchEatAndDrinks = async (municipality, language = "it") => {
 export const fetchEatAndDrinkDetail = async (id, language = "it") => {
     try {
         const response = await fetch(
-            `${API_BASE_URL}/detail/${encodeURIComponent(id)}?language=${encodeURIComponent(language)}`,
+            `${API_BASE_URL}/detail/${encodeURIComponent(id)}?language=${encodeURIComponent(contentLanguage(language))}`,
             {
                 method: "GET",
                 headers: { "Content-Type": "application/json" },

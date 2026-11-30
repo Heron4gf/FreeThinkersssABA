@@ -1,15 +1,24 @@
-import React from "react";
-import { ArrowRight, Bus, CalendarDays, Check, ClipboardList, Compass, MapPin, MessageSquare, Settings2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowRight, BookOpen, Bus, CalendarDays, Check, ClipboardList, Compass, MapPin, Megaphone, MessageSquare, Pin, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { countryTheme } from "../theme";
 import { getTransportGuide } from "../data/transport";
 import { getArrivalGuide, loadDone } from "../data/arrival";
 import { cleanMunicipalityName } from "../services/apiUtils";
+import { fetchAnnouncements } from "../services/AnnouncementsService";
+import { getHomeUniversity } from "../data/homeUniversity";
 
 export function Dashboard({ user, preferences, onNavigate, onSwitchCountry }) {
     const { t, i18n } = useTranslation();
 
     const country = preferences?.country || localStorage.getItem("cultural_guide_country") || "CH";
+    const [latest, setLatest] = useState([]);
+
+    useEffect(() => {
+        let alive = true;
+        fetchAnnouncements(country, 2).then((list) => alive && setLatest(list));
+        return () => { alive = false; };
+    }, [country]);
     const theme = countryTheme(country);
     const city = cleanMunicipalityName(
         preferences?.municipality || localStorage.getItem("cultural_guide_city") || (country === "IT" ? "Camerino" : "Olten")
@@ -17,14 +26,14 @@ export function Dashboard({ user, preferences, onNavigate, onSwitchCountry }) {
     const firstName = preferences?.firstName || user?.name || "";
     const categories = preferences?.selectedCategories || ["artculture", "nature", "eatanddrink"];
     const transport = getTransportGuide(city, i18n.language);
-    const arrival = getArrivalGuide(city, i18n.language);
+    const arrival = getArrivalGuide(city, i18n.language, preferences?.homeUniversity || getHomeUniversity());
     const done = loadDone(city);
     const doneCount = arrival ? arrival.steps.filter((s) => done.includes(s.id)).length : 0;
     const nextStep = arrival?.steps.find((s) => !done.includes(s.id));
 
     let dates = t("home_flexible_dates");
     if (preferences?.startTime && preferences?.endTime) {
-        const fmt = (d) => new Date(d).toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
+        const fmt = (d) => new Date(d).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
         dates = `${fmt(preferences.startTime)} – ${fmt(preferences.endTime)}`;
     }
 
@@ -59,6 +68,33 @@ export function Dashboard({ user, preferences, onNavigate, onSwitchCountry }) {
                     </div>
                 </div>
             </header>
+
+            {/* UNIVERSITÀ: annunci del referente + link ai corsi */}
+            <button type="button" onClick={() => onNavigate("university")} className={`${card} mt-6 w-full`}>
+                <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start">
+                    <span className={iconBox}><Megaphone className="h-6 w-6" /></span>
+                    <div className="flex-1">
+                        <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">{t("home_uni_title", { uni: theme.label })}</h2>
+                        <p className="mt-1 text-base text-gray-600 dark:text-gray-300">{t("home_uni_desc")}</p>
+                        {latest.length > 0 ? (
+                            <ul className="mt-3 space-y-1.5">
+                                {latest.map((a) => (
+                                    <li key={a.id} className="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+                                        {a.pinned ? <Pin className={`h-4 w-4 flex-shrink-0 ${theme.text}`} /> : <Check className={`h-4 w-4 flex-shrink-0 ${theme.text}`} />}
+                                        <span className="font-medium">{a.title}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">{t("uni_none")}</p>
+                        )}
+                    </div>
+                    <span className={`${cardCta} sm:mt-0`}>
+                        <BookOpen className="h-4 w-4" />
+                        {t("home_uni_btn")}
+                    </span>
+                </div>
+            </button>
 
             {/* TRE LIVELLI (interview International Office): obblighi, vita pratica, tempo libero */}
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">

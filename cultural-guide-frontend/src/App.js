@@ -11,6 +11,8 @@ import { Transport } from "./components/Transport";
 import { Arrival } from "./components/Arrival";
 import { useTranslation } from "react-i18next";
 import { Header } from "./components/Header";
+import { University } from "./components/University";
+import { FloatingAssistant } from "./components/FloatingAssistant";
 
 export const AuthView = {
     LOGIN: "login",
@@ -23,7 +25,11 @@ export const AuthView = {
     CHATBOT: "chatbot",
     TRANSPORT: "transport",
     ARRIVAL: "arrival",
+    UNIVERSITY: "university",
 };
+
+// Views where the floating assistant button is hidden
+const NO_ASSISTANT = ["login", "register", "recovery", "chatbot"];
 
 function App() {
     const [currentView, setCurrentView] = useState(AuthView.LOGIN);
@@ -58,7 +64,7 @@ function App() {
         setTheme((prev) => (prev === "dark" ? "light" : "dark"));
     };
 
-    const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getItem("lang") || "it");
+    const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getItem("lang") || "en");
     const { i18n } = useTranslation();
 
     const handleLanguageChange = (lang) => {
@@ -69,7 +75,7 @@ function App() {
 
     // Restore saved language from localStorage
     useEffect(() => {
-        const savedLang = localStorage.getItem("lang") || "it";
+        const savedLang = localStorage.getItem("lang") || "en";
         if (i18n.language !== savedLang) {
             i18n.changeLanguage(savedLang).catch(() => {});
         }
@@ -82,10 +88,20 @@ function App() {
     useEffect(() => {
         const token = localStorage.getItem("jwt");
         const savedEmail = localStorage.getItem("user_email");
-        if (token && savedEmail) {
+        // Expired token: start from the login page instead of a half-logged-in state
+        let expired = true;
+        try {
+            expired = Date.now() >= JSON.parse(atob(token.split(".")[1])).exp * 1000;
+        } catch {
+            expired = true;
+        }
+        if (token && expired) {
+            localStorage.removeItem("jwt");
+        }
+        if (token && savedEmail && !expired) {
             const restoredUser = {
                 email: savedEmail,
-                name: savedEmail.split("@")[0],
+                name: localStorage.getItem("user_name") || savedEmail.split("@")[0],
                 emailVerified: true,
             };
             setUser(restoredUser);
@@ -103,14 +119,16 @@ function App() {
         }
     }, []);
 
-    const handleLogin = (email) => {
+    // name = "Nome e Cognome" given at registration (returned by /api/auth/login)
+    const handleLogin = (email, name) => {
         const loggedUser = {
             email,
-            name: email.split("@")[0],
+            name: name || email.split("@")[0],
             emailVerified: true,
         };
         setUser(loggedUser);
         localStorage.setItem("user_email", email);
+        if (name) localStorage.setItem("user_name", name);
 
         // Always navigate to Country Selection screen upon login as requested by user
         setCurrentView(AuthView.COUNTRY_SELECT);
@@ -124,6 +142,7 @@ function App() {
         };
         setUser(registeredUser);
         localStorage.setItem("user_email", email);
+        if (name) localStorage.setItem("user_name", name);
         // Start onboarding with country choice
         setCurrentView(AuthView.COUNTRY_SELECT);
     };
@@ -132,6 +151,7 @@ function App() {
         setUser(null);
         localStorage.removeItem("jwt");
         localStorage.removeItem("user_email");
+        localStorage.removeItem("user_name");
         setCurrentView(AuthView.LOGIN);
     };
 
@@ -251,6 +271,8 @@ function App() {
                                 setCurrentView(AuthView.CHATBOT);
                             } else if (target === "transport") {
                                 setCurrentView(AuthView.TRANSPORT);
+                            } else if (target === "university") {
+                                setCurrentView(AuthView.UNIVERSITY);
                             } else if (target === "arrival") {
                                 setCurrentView(AuthView.ARRIVAL);
                             } else if (target === "profile-preferences") {
@@ -271,6 +293,14 @@ function App() {
                         currentLanguage={currentLanguage}
                         onBack={() => setCurrentView(AuthView.DASHBOARD)}
                         onNavigateToPreferences={() => setCurrentView(AuthView.PROFILE_PREFERENCES)}
+                    />
+                )}
+
+                {/* UNIVERSITY: COURSES + ANNOUNCEMENTS */}
+                {currentView === AuthView.UNIVERSITY && user && (
+                    <University
+                        activeCountry={activeCountry}
+                        onBack={() => setCurrentView(AuthView.DASHBOARD)}
                     />
                 )}
 
@@ -304,6 +334,15 @@ function App() {
                 )}
 
             </div>
+
+            {user && !NO_ASSISTANT.includes(currentView) && (
+                <FloatingAssistant
+                    key={`${activeCountry}-${selectedCity}`}
+                    user={user}
+                    activeCountry={activeCountry}
+                    onExpand={() => setCurrentView(AuthView.CHATBOT)}
+                />
+            )}
         </Suspense>
     );
 }

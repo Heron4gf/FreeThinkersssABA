@@ -19,6 +19,7 @@ namespace CulturalGuideBACKEND.Services
         private readonly IConfiguration _config;
         private readonly ILogger<GeminiService> _logger;
         private readonly string _apiKey;
+        private readonly string _model;
 
         public GeminiService(
             IHttpClientFactory httpClientFactory, 
@@ -29,10 +30,17 @@ namespace CulturalGuideBACKEND.Services
             _config = config;
             _logger = logger;
             _apiKey = _config["Gemini:ApiKey"];
+            _model = _config["Gemini:Model"] ?? "gemini-2.5-flash";
         }
 
         public async Task<string> GenerateResponseAsync(string userMessage, string municipality, string language, string context)
         {
+            // Groq first when configured, then Gemini, then the built-in fallback
+            if (!string.IsNullOrWhiteSpace(_config["Groq:ApiKey"]))
+            {
+                return await GenerateWithGroqAsync(userMessage, municipality, language, context);
+            }
+
             try
             {
                 if (string.IsNullOrWhiteSpace(_apiKey) || _apiKey == "NEVER-PUSH-TO-GIT" || _apiKey.Contains("YOUR_"))
@@ -41,7 +49,7 @@ namespace CulturalGuideBACKEND.Services
                     return GenerateSmartFallback(userMessage, municipality, language, context);
                 }
 
-                var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={_apiKey}";
+                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{_model}:generateContent?key={_apiKey}";
 
                 var systemPrompt = $@"You are a helpful travel assistant for {municipality}. 
                     You have access to information about points of interest in certain categories.
@@ -91,10 +99,74 @@ namespace CulturalGuideBACKEND.Services
             }
         }
 
+        // Groq exposes an OpenAI-compatible chat completions API
+        private async Task<string> GenerateWithGroqAsync(string userMessage, string municipality, string language, string context)
+        {
+            var model = _config["Groq:Model"] ?? "qwen/qwen3.8-27b";
+            var code = (language ?? "en").ToLowerInvariant();
+            var replyLanguage = code.StartsWith("de") ? "German"
+                : code.StartsWith("it") ? "Italian"
+                : code.StartsWith("fr") ? "French" : "English";
+
+            var systemPrompt =
+                $"You are the assistant of Cultural Guide, an app for exchange students spending a semester in {municipality}. " +
+                $"Help with student life, getting around, culture, food and places to visit. " +
+                $"Be friendly and concise (at most 120 words). Always reply in {replyLanguage}. " +
+                $"If you are not sure about practical rules (permits, fees, deadlines), say so and suggest the university's International Office.\n\n" +
+                $"Context:\n{context}";
+
+            var requestBody = new
+            {
+                model,
+                messages = new object[]
+                {
+                    new { role = "system", content = systemPrompt },
+                    new { role = "user", content = userMessage },
+                },
+                temperature = 0.6,
+                max_completion_tokens = 1024,
+            };
+
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions")
+                {
+                    Content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json"),
+                };
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _config["Groq:ApiKey"]);
+
+                var response = await _httpClient.SendAsync(request);
+                var body = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogError("Groq API error {Status}: {Body}", response.StatusCode, body);
+                    return GenerateSmartFallback(userMessage, municipality, language ?? "it", context);
+                }
+
+                using var doc = JsonDocument.Parse(body);
+                var text = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
+
+                // Qwen3 is a reasoning model: drop any <think>...</think> block from the answer
+                text = System.Text.RegularExpressions.Regex.Replace(text, @"<think>[\s\S]*?</think>", "").Trim();
+
+                return string.IsNullOrWhiteSpace(text)
+                    ? GenerateSmartFallback(userMessage, municipality, language ?? "it", context)
+                    : text;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling Groq API");
+                return GenerateSmartFallback(userMessage, municipality, language ?? "it", context);
+            }
+        }
+
         private string GenerateSmartFallback(string userMessage, string municipality, string language, string context)
         {
             var isDe = language?.StartsWith("de", StringComparison.OrdinalIgnoreCase) ?? false;
-            var isEn = language?.StartsWith("en", StringComparison.OrdinalIgnoreCase) ?? false;
+            // Canned replies exist in it / de / en; any other language gets English
+            var isIt = language?.StartsWith("it", StringComparison.OrdinalIgnoreCase) ?? false;
+            var isEn = !isDe && !isIt;
             var msg = userMessage.ToLowerInvariant();
 
             // Extract titles and descriptions from context
@@ -184,7 +256,7 @@ namespace CulturalGuideBACKEND.Services
                 else
                 {
                     sb.AppendLine(isItalian
-                        ? $"In {municipality} können Sie wunderschöne historische Orte, die Marken und die Aktivitäten von ESN Camerino entdecken."
+                        ? $"In {municipality} können Sie wunderschöne historische Orte, die Marken und das Studierendenleben an der UNICAM entdecken."
                         : $"In {municipality} können Sie wunderschöne historische Orte, erstklassige Museen und malerische Schweizer Landschaften entdecken.");
                 }
             }
@@ -207,8 +279,8 @@ namespace CulturalGuideBACKEND.Services
                 else
                 {
                     sb.AppendLine(isItalian
-                        ? $"In {municipality}, you can explore historic Italian landmarks, universities, and student life with ESN Camerino."
-                        : $"In {municipality}, you can explore historic landmarks, Swiss cultural heritage, and scenic alpine panoramas with ESN Olten.");
+                        ? $"In {municipality}, you can explore historic Italian landmarks, universities, and student life at UNICAM."
+                        : $"In {municipality}, you can explore historic landmarks, Swiss cultural heritage, and scenic alpine panoramas.");
                 }
             }
             else
@@ -230,7 +302,7 @@ namespace CulturalGuideBACKEND.Services
                 else
                 {
                     sb.AppendLine(isItalian
-                        ? $"A {municipality} puoi scoprire splendidi beni storici, borghi marchigiani, tesori d'arte e la comunità universitaria di ESN Camerino."
+                        ? $"A {municipality} puoi scoprire splendidi beni storici, borghi marchigiani, tesori d'arte e la comunità universitaria UNICAM."
                         : $"A {municipality} puoi scoprire splendidi beni storici, musei dell'inventario culturale svizzero e suggestive passeggiate panoramiche.");
                 }
             }

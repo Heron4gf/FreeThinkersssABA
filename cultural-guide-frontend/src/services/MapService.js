@@ -1,5 +1,5 @@
 import { getAuthenticFallbackImage } from "./imageResolver";
-import { API_BASE_URL, cleanMunicipalityName } from "./apiUtils";
+import { API_BASE_URL, API_ORIGIN, cleanMunicipalityName, contentLanguage } from "./apiUtils";
 
 /**
  * Recupera i marker della mappa per il comune svizzero o italiano selezionato.
@@ -17,7 +17,7 @@ export const fetchMap = async (municipality, language = "it") => {
     const country = localStorage.getItem("cultural_guide_country") || "CH";
 
     try {
-        const url = `${API_BASE_URL}/map?municipality=${encodeURIComponent(cleanCity)}&country=${encodeURIComponent(country)}&language=${encodeURIComponent(language)}`;
+        const url = `${API_BASE_URL}/map?municipality=${encodeURIComponent(cleanCity)}&country=${encodeURIComponent(country)}&language=${encodeURIComponent(contentLanguage(language))}`;
 
         const response = await fetch(url, {
             method: "GET",
@@ -41,7 +41,7 @@ export const fetchMap = async (municipality, language = "it") => {
         const transformedMarkers = markers.map((item, idx) => {
             let img = item.imagePath || item.image || item.primaryImage;
             if (img && img.startsWith('/')) {
-                img = `http://localhost:5203${img}`;
+                img = `${API_ORIGIN}${img}`;
             }
 
             const title = item.entityName || item.title || item.name || (country === "IT" ? "Attrazione Marche" : "Attrazione Svizzera");

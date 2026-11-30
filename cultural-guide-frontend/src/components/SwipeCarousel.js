@@ -40,6 +40,7 @@ import { fetchOrganizations } from "../services/OrganizationService";
 import { fetchRoutes } from "../services/RoutesService";
 import { fetchShopping } from "../services/ShoppingService";
 import { fetchMap } from "../services/MapService";
+import { API_ORIGIN } from "../services/apiUtils";
 
 const NextArrow = ({ onClick, isItalian }) => (
     <button
@@ -108,7 +109,7 @@ export function SwipeCarousel({
     onNavigateToPreferences
 }) {
     const { t, i18n } = useTranslation();
-    const effectiveLang = currentLanguage || i18n.language || "it";
+    const effectiveLang = currentLanguage || i18n.language || "en";
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -209,7 +210,7 @@ export function SwipeCarousel({
             try {
                 const userId = user.id || user.email;
                 const response = await fetch(
-                    `http://localhost:5203/api/eppoiapi/profile-vector/${encodeURIComponent(userId)}`,
+                    `${API_ORIGIN}/api/eppoiapi/profile-vector/${encodeURIComponent(userId)}`,
                     {
                         method: "GET",
                         headers: { "Content-Type": "application/json" },
@@ -369,7 +370,7 @@ export function SwipeCarousel({
             const e = new Date(profileVector.endTime);
             const sFormatted = formatDate(s, formatDate.locale);
             const eFormatted = formatDate(e, formatDate.locale);
-            datesSummary = `${sFormatted} (${s.getHours()}:00) → ${eFormatted} (${e.getHours()}:00)`;
+            datesSummary = `${sFormatted} → ${eFormatted}`;
         } catch {
             datesSummary = null;
         }
@@ -456,7 +457,7 @@ export function SwipeCarousel({
                             <div className="space-y-3 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold shadow-2xs border ${themeBadgeClass}`}>
-                                        <span>{isItalian ? "🇮🇹" : "🇨🇭"} {isItalian ? t('country_italy') : t('country_switzerland')} • {isItalian ? "ESN Camerino" : "ESN Olten"}</span>
+                                        <span>{isItalian ? "🇮🇹" : "🇨🇭"} {isItalian ? t('country_italy') : t('country_switzerland')} • {isItalian ? "Camerino" : "Olten"}</span>
                                     </span>
                                     <span className="text-xs text-gray-400 dark:text-gray-400 font-medium">• {t('carousel_active_prefs', 'Le tue preferenze attive')}</span>
                                 </div>

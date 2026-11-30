@@ -3,9 +3,10 @@ import { ChevronDown, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 const languages = [
+    { code: "en", label: "English", flag: "🇬🇧" },
     { code: "it", label: "Italiano", flag: "🇮🇹" },
     { code: "de", label: "Deutsch", flag: "🇩🇪" },
-    { code: "en", label: "English", flag: "🇬🇧" },
+    { code: "fr", label: "Français", flag: "🇫🇷" },
 ];
 
 export function LanguageSelector({ currentLanguage, onLanguageChange }) {

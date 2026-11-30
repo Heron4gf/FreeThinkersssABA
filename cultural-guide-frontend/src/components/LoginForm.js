@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Mail, Lock, LogIn, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CulturalGuideLogo } from "./CulturalGuideLogo";
+import { API_ORIGIN } from "../services/apiUtils";
 
 export function LoginForm({ onLogin, onSwitchToRegister, onSwitchToRecovery }) {
     const [email, setEmail] = useState("");
@@ -31,7 +32,7 @@ export function LoginForm({ onLogin, onSwitchToRegister, onSwitchToRecovery }) {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://localhost:5203/api/auth/login", {
+            const response = await fetch(`${API_ORIGIN}/api/auth/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "include",
@@ -56,7 +57,7 @@ export function LoginForm({ onLogin, onSwitchToRegister, onSwitchToRecovery }) {
                 localStorage.setItem("user_email", body?.email || email);
             }
 
-            onLogin(body?.email || email);
+            onLogin(body?.email || email, body?.name);
 
         } catch (error) {
             console.error(error);
@@ -81,7 +82,7 @@ export function LoginForm({ onLogin, onSwitchToRegister, onSwitchToRecovery }) {
 
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-red-50 via-white to-emerald-50 dark:from-red-950/40 dark:via-gray-800 dark:to-emerald-950/40 border border-gray-200 dark:border-gray-700/80 rounded-full text-[11px] font-bold text-gray-700 dark:text-gray-300 shadow-xs mb-3">
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>ESN Olten 🇨🇭 & ESN Camerino 🇮🇹</span>
+                            <span>Olten 🇨🇭 & Camerino 🇮🇹</span>
                         </div>
 
                         <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">

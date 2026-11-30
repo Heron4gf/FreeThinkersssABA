@@ -1,7 +1,7 @@
 // shortcut: contenuti statici nel frontend, come data/transport.js; spostarli dietro un endpoint
 // quando UNICAM / FHNW o gli studenti dovranno aggiornarli senza toccare il codice.
 //
-// Fonti: interview Sprint 1 (studenti e ex ESN Camerino) e Sprint 2 (International Office FHNW e HSLU),
+// Fonti: interview Sprint 1 (studenti ed ex studenti in scambio a Camerino) e Sprint 2 (International Office FHNW e HSLU),
 // guide UNICAM / ERDIS, siti ufficiali linkati sotto. Le procedure legali restano generiche e rimandano
 // sempre alla fonte ufficiale (requisito emerso dalle interview con gli International Office).
 
@@ -129,19 +129,135 @@ const OLTEN_TEXT = {
     },
 };
 
+// Studenti FHNW (double degree) a Camerino. Fonte: guida studenti FHNW "Stay at Università di Camerino"
+// (v1.00, 2023), link ricontrollati a novembre 2026. Ruoli al posto dei nomi: i referenti cambiano ogni anno.
+const FHNW_LINKS = {
+    semp: { label: "Movetia (SEMP)", url: "https://www.movetia.ch/en/programmes/international/swiss-programme-for-erasmus/higher-education/mobility" },
+    a1: { label: "EAK / CSC (A1)", url: "https://www.eak.admin.ch" },
+    esse3: { label: "ESSE3 (UNICAM)", url: "https://didattica.unicam.it/Root.do" },
+    timetable: { label: "Orari lezioni UNICAM", url: "https://orarilezioni.unicam.it/index.php" },
+    csCourses: { label: "Computer Science UNICAM", url: "http://didattica.cs.unicam.it/doku.php?id=didattica:mscs" },
+    contram: { label: "Contram UNICAM", url: "https://www.contram.it/index.php/unicam-mobilita-2/" },
+    telegram: { label: "Telegram", url: "https://telegram.org/" },
+};
+
+// Passi in più nella checklist di Camerino. only: "FHNW" = solo per chi arriva dalla FHNW;
+// after = id del passo dopo cui inserirlo.
+const CAMERINO_EXTRA_STEPS = [
+    { id: "learning", phase: "before", needs: [], links: [FHNW_LINKS.csCourses, FHNW_LINKS.timetable], only: "FHNW", after: "health" },
+    { id: "semp", phase: "before", needs: [], links: [FHNW_LINKS.semp], only: "FHNW", after: "learning" },
+    { id: "a1", phase: "before", needs: [], links: [FHNW_LINKS.a1], only: "FHNW", after: "semp" },
+    { id: "apps", phase: "first", needs: [], links: [FHNW_LINKS.contram, FHNW_LINKS.telegram], after: "canteen" },
+    { id: "modules", phase: "first", needs: ["enrol"], links: [FHNW_LINKS.esse3, FHNW_LINKS.timetable], only: "FHNW", after: "apps" },
+    { id: "exams", phase: "later", needs: [], links: [], only: "FHNW", after: "modules" },
+];
+
+const CAMERINO_EXTRA_TEXT = {
+    it: {
+        steps: {
+            learning: { title: "Learning Agreement con la FHNW", text: "Prima di partire comunica alla FHNW i moduli che vuoi seguire. Puoi cambiarli dopo, rimandando il documento: conviene seguire le prime lezioni di tutti i moduli che ti interessano e poi decidere." },
+            semp: { title: "Borsa SEMP", text: "Puoi chiedere un contributo dello Swiss-European Mobility Programme. La domanda passa dall'amministrazione double degree della FHNW, che ti manda il modulo e lo controlla con l'agenzia." },
+            a1: { title: "Certificato A1 (se lavori per la tua azienda)", text: "Se studi part-time e continui a lavorare per la tua azienda durante il soggiorno, ti serve il certificato A1 per la sicurezza sociale. Senza, rischi problemi." },
+            apps: { title: "Scarica le app utili", text: "Contram Mobilità (orari bus), Telegram (lo usano studenti e alcuni professori), YOUNICAM (info sulle lezioni) e Cashless Laundry (lavanderia delle residenze Mattei)." },
+            modules: { title: "Iscriviti ai moduli", text: "Con la matricola registrati ai moduli sul portale ESSE3. Le lezioni di Informatica sono al Polo Carla Lodovici, edificio A (aule Ab1 e Lb1), in presenza e su Webex. Chiedi ai professori quando iniziano: non tutti seguono il calendario ufficiale." },
+            exams: { title: "Esami", text: "I voti vanno da 18 (sufficiente, circa un 4 svizzero) a 30 (circa un 6). Di solito puoi scegliere tra più date e ripetere un esame non superato. Se segui il semestre autunnale puoi scrivere gli esami alla FHNW a gennaio/febbraio: accordati con la FHNW e con ogni professore UNICAM." },
+        },
+        fhnwNotes: {
+            codice: "Dalla FHNW: vai all'Agenzia delle Entrate di Camerino (l'ufficio è un po' nascosto, a volte serve appuntamento). Ti danno subito una copia del codice; la tessera arriva dopo settimane. Ordine: codice fiscale → iscrizione UNICAM → tessera mensa.",
+            housing: "Dalla FHNW: l'alloggio lo assegna ERDIS Marche; Mattei 1 e 2 sono vicino alla mensa grande e ospitano molti studenti internazionali. All'arrivo porta il certificato medico svizzero e un documento d'identità. L'alloggio si paga dopo il soggiorno, con istruzioni via email.",
+            enrol: "Dalla FHNW: la segreteria studenti è vicino al Dipartimento di Informatica; non serve appuntamento, ma controlla gli orari. Ricevi email UNICAM e matricola.",
+            canteen: "Si paga con la tessera ERDIS: niente carte di credito, contanti solo con l'importo esatto (menù completo circa 5,50 € nel 2022/23). La ricarica si fa di persona all'ufficio ERDIS sotto la mensa vicino a Mattei.",
+            sports: "Per la palestra del CUS serve una visita da un medico locale (circa 40 €): il certificato svizzero non vale. Gli studenti UNICAM hanno un piccolo sconto.",
+        },
+        fhnwTips: [
+            "Le ricette svizzere non valgono in Italia: porta abbastanza farmaci o falle convertire in ospedale (senza appuntamento).",
+            "Chiedi al tutor UNICAM per gli studenti svizzeri la data del welcome day.",
+            "Tutto è sparso: l'auto aiuta, ma si vive bene anche senza. Adattatori per le prese in un negozietto di elettronica vicino al kebab Da Safi.",
+        ],
+    },
+    en: {
+        steps: {
+            learning: { title: "Learning Agreement with FHNW", text: "Before you leave, tell FHNW which modules you plan to take. You can change them later by sending the document again: attend the first lessons of every module you are interested in, then decide." },
+            semp: { title: "SEMP grant", text: "You can apply for a Swiss-European Mobility Programme grant. The application goes through FHNW's double-degree administration, which sends you the form and checks it with the agency." },
+            a1: { title: "A1 certificate (if you work for your company)", text: "If you study part-time and keep working for your company during the stay, you need the A1 social security certificate. Without it you can run into trouble." },
+            apps: { title: "Install the useful apps", text: "Contram Mobilità (bus times), Telegram (students and some professors use it), YOUNICAM (lesson info) and Cashless Laundry (the laundry in the Mattei residences)." },
+            modules: { title: "Register for your modules", text: "With your student number, register for modules on the ESSE3 portal. Computer Science classes are at Polo Carla Lodovici, building A (rooms Ab1 and Lb1), on site and on Webex. Ask professors when they start: not all of them follow the official calendar." },
+            exams: { title: "Exams", text: "Grades go from 18 (pass, about a Swiss 4) to 30 (about a Swiss 6). You can usually choose between several dates and retake a failed exam. If you attend the autumn semester you can write the exams at FHNW in January/February: agree on it with FHNW and with each UNICAM professor." },
+        },
+        fhnwNotes: {
+            codice: "From FHNW: go to the Agenzia delle Entrate office in Camerino (it is a bit hidden; you may need an appointment). You get a copy of the code right away; the card arrives weeks later. Order: tax code → UNICAM registration → canteen card.",
+            housing: "From FHNW: ERDIS Marche assigns the rooms; Mattei 1 and 2 are next to the large canteen and host many international students. Bring your Swiss medical certificate and an ID when you arrive. You pay for the room after the stay, following instructions sent by email.",
+            enrol: "From FHNW: the student office is near the Computer Science department; no appointment needed, but check the opening hours. You get your UNICAM email and student number.",
+            canteen: "You pay with the ERDIS card: no credit cards, and cash only with the exact amount (full menu about €5.50 in 2022/23). Top it up in person at the ERDIS office below the canteen near Mattei.",
+            sports: "The CUS gym needs a check-up by a local doctor (about €40): Swiss certificates are not accepted. UNICAM students get a small discount.",
+        },
+        fhnwTips: [
+            "Swiss prescriptions are not valid in Italy: bring enough medication or have the prescription converted at the hospital (no appointment).",
+            "Ask the UNICAM tutor for Swiss students when the welcome day is.",
+            "Everything is spread out: a car helps, but you can manage without one. Plug adapters: a small electrical shop next to Da Safi kebab.",
+        ],
+    },
+    de: {
+        steps: {
+            learning: { title: "Learning Agreement mit der FHNW", text: "Teile der FHNW vor der Abreise mit, welche Module du besuchen willst. Du kannst sie später ändern, indem du das Dokument nochmals schickst: Besuch die ersten Lektionen aller interessanten Module und entscheide dann." },
+            semp: { title: "SEMP-Stipendium", text: "Du kannst einen Beitrag des Swiss-European Mobility Programme beantragen. Der Antrag läuft über die Double-Degree-Administration der FHNW, die dir das Formular schickt und es mit der Agentur prüft." },
+            a1: { title: "A1-Bescheinigung (wenn du für deine Firma arbeitest)", text: "Wenn du Teilzeit studierst und während des Aufenthalts weiter für deine Firma arbeitest, brauchst du die A1-Bescheinigung für die Sozialversicherung. Ohne sie kann es Probleme geben." },
+            apps: { title: "Nützliche Apps installieren", text: "Contram Mobilità (Busfahrpläne), Telegram (nutzen Studierende und einige Dozierende), YOUNICAM (Infos zu Lektionen) und Cashless Laundry (Waschküche der Mattei-Wohnheime)." },
+            modules: { title: "Für Module einschreiben", text: "Mit der Matrikelnummer schreibst du dich im ESSE3-Portal für Module ein. Informatik findet im Polo Carla Lodovici, Gebäude A (Räume Ab1 und Lb1) statt, vor Ort und über Webex. Frag die Dozierenden, wann sie beginnen: Nicht alle halten sich an den offiziellen Kalender." },
+            exams: { title: "Prüfungen", text: "Die Noten gehen von 18 (bestanden, etwa eine Schweizer 4) bis 30 (etwa eine 6). Meist kannst du zwischen mehreren Terminen wählen und eine nicht bestandene Prüfung wiederholen. Im Herbstsemester kannst du die Prüfungen im Januar/Februar an der FHNW schreiben: Sprich das mit der FHNW und jeder UNICAM-Lehrperson ab." },
+        },
+        fhnwNotes: {
+            codice: "Von der FHNW: Geh zur Agenzia delle Entrate in Camerino (etwas versteckt, eventuell mit Termin). Du bekommst sofort eine Kopie des Codes, die Karte kommt erst nach Wochen. Reihenfolge: Steuernummer → UNICAM-Einschreibung → Mensakarte.",
+            housing: "Von der FHNW: Die Zimmer vergibt ERDIS Marche; Mattei 1 und 2 liegen neben der grossen Mensa und haben viele internationale Studierende. Bring bei der Ankunft dein Schweizer Arztzeugnis und einen Ausweis mit. Bezahlt wird nach dem Aufenthalt, mit Anweisungen per E-Mail.",
+            enrol: "Von der FHNW: Das Studierendensekretariat ist beim Informatik-Departement; kein Termin nötig, aber prüf die Öffnungszeiten. Du erhältst UNICAM-E-Mail und Matrikelnummer.",
+            canteen: "Bezahlt wird mit der ERDIS-Karte: keine Kreditkarten, Bargeld nur passend (volles Menü etwa 5.50 € in 2022/23). Aufladen nur persönlich im ERDIS-Büro unter der Mensa bei Mattei.",
+            sports: "Für das CUS-Fitnesscenter brauchst du eine Untersuchung bei einem lokalen Arzt (etwa 40 €): Schweizer Zeugnisse gelten nicht. UNICAM-Studierende erhalten einen kleinen Rabatt.",
+        },
+        fhnwTips: [
+            "Schweizer Rezepte gelten in Italien nicht: Nimm genug Medikamente mit oder lass das Rezept im Spital umschreiben (ohne Termin).",
+            "Frag die UNICAM-Tutorin oder den Tutor für Schweizer Studierende nach dem Datum des Welcome Day.",
+            "Alles ist verstreut: Ein Auto hilft, es geht aber auch ohne. Steckeradapter: kleiner Elektroladen neben dem Kebab Da Safi.",
+        ],
+    },
+};
+
 const GUIDES = {
-    camerino: { steps: CAMERINO_STEPS, text: CAMERINO_TEXT, verified: "2026-11", validated: false, draft: false },
+    camerino: { steps: CAMERINO_STEPS, text: CAMERINO_TEXT, extra: { steps: CAMERINO_EXTRA_STEPS, text: CAMERINO_EXTRA_TEXT }, verified: "2026-11", validated: false, draft: false },
     olten: { steps: OLTEN_STEPS, text: OLTEN_TEXT, verified: "2026-11", validated: false, draft: true },
 };
 
-// Restituisce la checklist per città e lingua, oppure null se la città non è coperta.
-export function getArrivalGuide(city, lang) {
+// Inserts each extra step right after the step named in its "after" field
+function withExtraSteps(steps, extra) {
+    const out = [...steps];
+    for (const step of extra) {
+        const at = out.findIndex((s) => s.id === step.after);
+        out.splice(at < 0 ? out.length : at + 1, 0, step);
+    }
+    return out;
+}
+
+// Checklist per città, lingua e università di provenienza ("FHNW" o "OTHER"), oppure null se la città non è coperta.
+// Dalla FHNW: passi in più (only: "FHNW"), una nota in più su alcuni passi (fhnwNote) e consigli dalla guida studenti FHNW.
+export function getArrivalGuide(city, lang, home = "OTHER") {
     const guide = GUIDES[(city || "").trim().toLowerCase()];
     if (!guide) return null;
-    const text = guide.text[(lang || "it").slice(0, 2)] || guide.text.it;
+    const code = (lang || "en").slice(0, 2);
+    const text = guide.text[code] || guide.text.en;
+    const extraText = guide.extra && (guide.extra.text[code] || guide.extra.text.en);
+    const fromFhnw = home === "FHNW";
+
+    const steps = (guide.extra ? withExtraSteps(guide.steps, guide.extra.steps) : guide.steps)
+        .filter((s) => !s.only || s.only === home)
+        .map((s) => ({
+            ...s,
+            ...text.steps[s.id],
+            ...(extraText?.steps[s.id] || {}),
+            fhnwNote: fromFhnw ? extraText?.fhnwNotes?.[s.id] : undefined,
+        }));
+
     return {
-        steps: guide.steps.map((s) => ({ ...s, ...text.steps[s.id] })),
-        tips: text.tips,
+        steps,
+        tips: fromFhnw && extraText ? [...extraText.fhnwTips, ...text.tips] : text.tips,
         verified: guide.verified,
         validated: guide.validated,
         draft: guide.draft,

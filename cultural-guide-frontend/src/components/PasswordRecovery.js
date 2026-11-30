@@ -3,6 +3,7 @@ import { Mail, ArrowLeft, KeyRound, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { CulturalGuideLogo } from "./CulturalGuideLogo";
+import { API_ORIGIN } from "../services/apiUtils";
 
 export function PasswordRecovery({ onBackToLogin }) {
     const [email, setEmail] = useState("");
@@ -27,7 +28,7 @@ export function PasswordRecovery({ onBackToLogin }) {
         setIsLoading(true);
 
         try {
-            const response = await fetch("http://localhost:5203/api/auth/password-recovery", {
+            const response = await fetch(`${API_ORIGIN}/api/auth/password-recovery`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "include",

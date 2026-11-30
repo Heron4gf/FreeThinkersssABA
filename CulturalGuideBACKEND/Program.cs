@@ -153,8 +153,10 @@ using (var scope = app.Services.CreateScope())
     try { db.Database.ExecuteSqlRaw("ALTER TABLE ProfileVector ADD COLUMN Country TEXT;"); } catch {}
     try { db.Database.ExecuteSqlRaw("ALTER TABLE ProfileVector ADD COLUMN FirstName TEXT;"); } catch {}
     try { db.Database.ExecuteSqlRaw("ALTER TABLE ProfileVector ADD COLUMN LastName TEXT;"); } catch {}
+    try { db.Database.ExecuteSqlRaw("ALTER TABLE ProfileVector ADD COLUMN HomeUniversity TEXT;"); } catch {}
 
-    if (!db.Users.Any())
+    // Demo account (test@example.com / Password123): only when Seed:TestUser is true
+    if (app.Configuration.GetValue("Seed:TestUser", app.Environment.IsDevelopment()) && !db.Users.Any())
     {
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
 

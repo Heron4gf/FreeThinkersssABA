@@ -1,4 +1,4 @@
-`# Cartelle di build
+# Cartelle di build
 bin/
 obj/
 
@@ -14,4 +14,7 @@ obj/
 *.suo
 
 # Node modules (per il frontend)
-node_modules/`
+node_modules/
+
+# Secrets
+.env

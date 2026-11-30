@@ -20,7 +20,7 @@ export function CountrySelection({ onSelectCountry }) {
                     {/* Official Initiative Badge */}
                     <div className="inline-flex items-center gap-1.5 px-3 py-0.5 bg-gradient-to-r from-red-50 via-white to-emerald-50 dark:from-red-950/40 dark:via-gray-900 dark:to-emerald-950/40 border border-gray-200 dark:border-gray-800 rounded-full text-[11px] font-bold text-gray-700 dark:text-gray-300 shadow-xs mb-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>{t('country_official_subtitle', 'Iniziativa ufficiale in collaborazione con ESN Olten e ESN Camerino')}</span>
+                        <span>{t('country_official_subtitle', 'Una guida per studenti in scambio a Olten e Camerino')}</span>
                     </div>
 
                     {/* Welcome Title */}
@@ -29,7 +29,7 @@ export function CountrySelection({ onSelectCountry }) {
                     </h1>
 
                     <p className="mt-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto leading-normal">
-                        {t('country_welcome_desc', 'Un ponte culturale e accademico tra ESN Olten (Svizzera) ed ESN Camerino (Italia). Scegli il territorio che desideri scoprire:')}
+                        {t('country_welcome_desc', 'Scegli dove trascorrerai il tuo semestre di scambio:')}
                     </p>
                 </div>
 
@@ -55,7 +55,7 @@ export function CountrySelection({ onSelectCountry }) {
                                 {/* Badge */}
                                 <div className="absolute top-2.5 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-800 text-white text-[10px] font-bold shadow-md">
                                     <span>🇨🇭</span>
-                                    <span>ESN Olten Partner</span>
+                                    <span>Olten</span>
                                 </div>
 
                                 <div className="absolute bottom-2.5 left-3.5 right-3.5">
@@ -124,7 +124,7 @@ export function CountrySelection({ onSelectCountry }) {
                                 {/* Badge */}
                                 <div className="absolute top-2.5 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold shadow-md">
                                     <span>🇮🇹</span>
-                                    <span>ESN Camerino Partner</span>
+                                    <span>Camerino</span>
                                 </div>
 
                                 <div className="absolute bottom-2.5 left-3.5 right-3.5">

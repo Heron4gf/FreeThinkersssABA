@@ -1,0 +1,10 @@
+bin/
+obj/
+CulturalGuideBACKEND.Tests/
+*.db
+*.db-shm
+*.db-wal
+.vs/
+.idea/
+*.user
+node_modules/

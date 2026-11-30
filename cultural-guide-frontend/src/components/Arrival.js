@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { countryTheme } from "../theme";
 import { getArrivalGuide, loadDone, saveDone } from "../data/arrival";
 import { cleanMunicipalityName } from "../services/apiUtils";
+import { getHomeUniversity } from "../data/homeUniversity";
 
 const PHASES = ["before", "first", "later"];
 
@@ -11,7 +12,8 @@ export function Arrival({ city, activeCountry, onBack, onOpenTransport, onOpenCh
     const { t, i18n } = useTranslation();
     const theme = countryTheme(activeCountry);
     const cityName = cleanMunicipalityName(city);
-    const guide = getArrivalGuide(cityName, i18n.language);
+    const home = getHomeUniversity();
+    const guide = getArrivalGuide(cityName, i18n.language, home);
     const [done, setDone] = useState(() => loadDone(cityName));
 
     const toggle = (id) => {
@@ -92,6 +94,9 @@ export function Arrival({ city, activeCountry, onBack, onOpenTransport, onOpenCh
                                                     <span className="flex-1">
                                                         <span className={`block text-lg font-semibold text-gray-900 dark:text-white ${isDone ? "line-through" : ""}`}>
                                                             {step.title}
+                                                            {step.only === "FHNW" && (
+                                                                <span className={`ml-2 align-middle rounded-full px-2 py-0.5 text-[11px] font-bold ${theme.soft}`}>FHNW</span>
+                                                            )}
                                                         </span>
                                                         {!isDone && missing.length > 0 && (
                                                             <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-xs font-medium text-amber-900 dark:text-amber-200">
@@ -105,6 +110,12 @@ export function Arrival({ city, activeCountry, onBack, onOpenTransport, onOpenCh
                                                 {!isDone && (
                                                     <div className="mt-3 pl-11">
                                                         <p className="text-base text-gray-600 dark:text-gray-300">{step.text}</p>
+
+                                                        {step.fhnwNote && (
+                                                            <p className={`mt-3 rounded-xl border p-3 text-sm ${theme.soft} ${theme.border}`}>
+                                                                <strong>FHNW · </strong>{step.fhnwNote}
+                                                            </p>
+                                                        )}
 
                                                         {step.bring && (
                                                             <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">

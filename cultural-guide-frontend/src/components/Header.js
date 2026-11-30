@@ -18,7 +18,7 @@ export function Header({
     onToggleTheme,
 }) {
     const { t, i18n } = useTranslation();
-    const [localLang, setLocalLang] = useState(() => propCurrentLang || localStorage.getItem("lang") || i18n.language || "it");
+    const [localLang, setLocalLang] = useState(() => propCurrentLang || localStorage.getItem("lang") || i18n.language || "en");
 
     useEffect(() => {
         if (propCurrentLang && propCurrentLang !== localLang) {
@@ -74,7 +74,7 @@ export function Header({
 
                 {/* CENTER - CONDITIONAL:
                     - If a country is active (all other pages): Center the current nation button!
-                    - If no country is active (Country Selection page): Center ESN Olten 🇨🇭 & ESN Camerino 🇮🇹 Hub badge */}
+                    - If no country is active (Country Selection page): Center Olten 🇨🇭 & Camerino 🇮🇹 badge */}
                 <div className="absolute left-1/2 -translate-x-1/2 hidden lg:flex items-center justify-center">
                     {activeCountry ? (
                         <button
@@ -87,7 +87,7 @@ export function Header({
                             title={t('home_change_destination')}
                         >
                             <span className="text-sm">{activeCountry === "IT" ? "🇮🇹" : "🇨🇭"}</span>
-                            <span>{activeCountry === "IT" ? "Italia • ESN Camerino" : "Svizzera • ESN Olten"}</span>
+                            <span>{activeCountry === "IT" ? t('country_italy', 'Italia') : t('country_switzerland', 'Svizzera')}</span>
                             {selectedCity && (
                                 <>
                                     <span className="opacity-40">|</span>
@@ -101,7 +101,7 @@ export function Header({
                     ) : (
                         <div className="hidden md:inline-flex items-center gap-2 px-3.5 py-1 bg-gray-50/90 dark:bg-gray-800/90 border border-gray-200 dark:border-gray-700 rounded-full text-xs font-semibold text-gray-700 dark:text-gray-200 shadow-xs">
                             <Globe className="w-3.5 h-3.5 text-red-600 dark:text-emerald-400" />
-                            <span>{t('header_partner_hub', 'ESN Olten 🇨🇭 & ESN Camerino 🇮🇹 Hub')}</span>
+                            <span>{t('header_partner_hub', 'Olten 🇨🇭 & Camerino 🇮🇹')}</span>
                         </div>
                     )}
                 </div>

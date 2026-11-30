@@ -28,7 +28,10 @@ public class EmailService : IEmailService
     private string LoadTemplate(string fileName, Dictionary<string, string> tokens)
     {
         var path = Path.Combine(_env.ContentRootPath, "EmailTemplates", fileName);
-        var html = File.ReadAllText(path);
+        // Missing template: fall back to a plain link so the email can still go out
+        var html = File.Exists(path)
+            ? File.ReadAllText(path)
+            : string.Join("<br>", tokens.Select(t => $"{t.Key}: {{{{{t.Key}}}}}"));
 
         foreach (var token in tokens)
             html = html.Replace($"{{{{{token.Key}}}}}", token.Value);
@@ -36,11 +39,29 @@ public class EmailService : IEmailService
         return html;
     }
 
+    // Best effort: a missing or broken SMTP setup is logged and must not fail registration
     private async Task SendEmail(string toEmail, string subject, string htmlBody)
+    {
+        if (string.IsNullOrWhiteSpace(_config["Email:SmtpHost"]))
+        {
+            Console.WriteLine($"[Email] SMTP not configured, skipped \"{subject}\" to {toEmail}");
+            return;
+        }
+        try
+        {
+            await SendSmtp(toEmail, subject, htmlBody);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Email] Sending \"{subject}\" failed: {ex.Message}");
+        }
+    }
+
+    private async Task SendSmtp(string toEmail, string subject, string htmlBody)
     {
         using var client = new SmtpClient(_config["Email:SmtpHost"])
         {
-            Port = int.Parse(_config["Email:SmtpPort"]!),
+            Port = int.TryParse(_config["Email:SmtpPort"], out var port) ? port : 587,
             Credentials = new NetworkCredential(
                 _config["Email:Username"],
                 _config["Email:Password"]
@@ -50,7 +71,7 @@ public class EmailService : IEmailService
 
         var msg = new MailMessage
         {
-            From = new MailAddress(_config["Email:From"], "Your App"),
+            From = new MailAddress(_config["Email:From"] ?? _config["Email:Username"]!, "Cultural Guide"),
             Subject = subject,
             Body = htmlBody,
             IsBodyHtml = true
@@ -77,7 +98,7 @@ public class EmailService : IEmailService
     public async Task SendVerificationEmail(string toEmail, string name, string token)
     {
         var link = $"{_config["App:FrontendUrl"]}/verify-email?token={token}";
-        var html = LoadTemplate("verification.html", new()
+        var html = LoadTemplate("emailVerification.html", new()
         {
             { "name", name },
             { "verifyLink", link }
@@ -89,7 +110,7 @@ public class EmailService : IEmailService
     public async Task SendPasswordRecoveryEmail(string toEmail, string name, string token)
     {
         var link = $"{_config["App:FrontendUrl"]}/reset-password?token={token}";
-        var html = LoadTemplate("password_recovery.html", new()
+        var html = LoadTemplate("passwordRecovery.html", new()
         {
             { "name", name },
             { "resetLink", link }
